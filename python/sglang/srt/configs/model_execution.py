@@ -122,10 +122,10 @@ def build_moe_backends(role: ModelRole) -> MoeBackends:
     """The MoE choices a role's layers are built with.
 
     The served model uses the process's choices. A draft takes its own
-    runner and all-to-all backend only where its speculative worker builds it
-    with them: EAGLE and frozen-KV MTP drafts take both, multi-layer EAGLE
-    drafts their own runner, and STANDALONE, DFlash, DSpark and Inkling2 drafts
-    (and drafts of out-of-tree workers) keep the target's.
+    runner and all-to-all backend where its speculative worker builds and runs
+    it with them: EAGLE (multi-layer included), frozen-KV MTP and STANDALONE
+    drafts take both; DFlash, DSpark and Inkling2 drafts (and drafts of
+    out-of-tree workers) keep the target's.
     """
     target = moe_backends_from_flags()
     if role is ModelRole.TARGET:
@@ -143,17 +143,14 @@ def draft_builds_with_own_moe_backends() -> Optional[tuple[bool, bool]]:
     from sglang.srt.runtime_context import get_spec
     from sglang.srt.speculative.spec_info import SpeculativeAlgorithm
 
-    spec = get_spec()
-    algorithm = SpeculativeAlgorithm.from_string(spec.speculative_algorithm)
+    algorithm = SpeculativeAlgorithm.from_string(get_spec().speculative_algorithm)
     if (
         not isinstance(algorithm, SpeculativeAlgorithm)
         or algorithm.get_platform_worker_cls() is not None
     ):
         return None
-    if algorithm.is_frozen_kv_mtp():
+    if algorithm.is_eagle() or algorithm.is_standalone():
         return True, True
-    if algorithm.is_eagle():
-        return True, not spec.enable_multi_layer_eagle
     return False, False
 
 
