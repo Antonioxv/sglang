@@ -70,6 +70,8 @@ from sglang.srt.managers.io_struct import (
     RemoveExternalCorpusReqOutput,
     ResumeMemoryOccupationReqInput,
     ResumeMemoryOccupationReqOutput,
+    SaveShardedModelReqInput,
+    SaveShardedModelReqOutput,
     ScaleElasticEPReqOutput,
     SendWeightsToRemoteInstanceReqInput,
     SendWeightsToRemoteInstanceReqOutput,
@@ -129,6 +131,7 @@ _COMMUNICATOR_SPECS = [
     ("resume_memory_occupation", ResumeMemoryOccupationReqOutput),
     ("check_weights", CheckWeightsReqOutput),
     ("pull_weights", PullWeightsReqOutput),
+    ("save_sharded_model", SaveShardedModelReqOutput),
     ("slow_down", SlowDownReqOutput),
     ("pd_role_switch", PdRoleSwitchReqOutput),
     ("flush_cache", FlushCacheReqOutput),
@@ -1040,6 +1043,15 @@ class TokenizerControlMixin:
     ) -> Tuple[bool, str]:
         self.auto_create_handle_loop()
         results = await self.pull_weights_communicator(obj)
+        return FanOutCommunicator.merge_results(results)
+
+    async def save_sharded_model(
+        self: TokenizerManager,
+        obj: SaveShardedModelReqInput,
+        request: Optional[fastapi.Request] = None,
+    ) -> Tuple[bool, str]:
+        self.auto_create_handle_loop()
+        results = await self.save_sharded_model_communicator(obj)
         return FanOutCommunicator.merge_results(results)
 
     async def check_weights(
