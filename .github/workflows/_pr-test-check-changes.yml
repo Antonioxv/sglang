@@ -89,7 +89,11 @@ jobs:
         id: changes
         env:
           CHANGES: ${{ inputs.changes || toJson(needs.detect.outputs) }}
-        run: jq -r 'to_entries[] | "\(.key)=\(.value)"' <<< "$CHANGES" >> "$GITHUB_OUTPUT"
+        run: |
+          jq -r 'to_entries[] | "\(.key)=\(.value)"' <<< "$CHANGES" >> "$GITHUB_OUTPUT"
+          # [CI trial] Every suite builds and installs this run's sglang-kernel wheel: no
+          # torch 2.15 / cu134 sglang-kernel is published yet. Revert before merge.
+          echo "sgl_kernel=true" >> "$GITHUB_OUTPUT"
 
       - name: Checkout code
         uses: actions/checkout@v4
